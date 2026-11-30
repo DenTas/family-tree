@@ -256,6 +256,20 @@ function sortPeople(list) {
 /** Recherche insensible à la casse et aux accents. */
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/**
+ * Recherche rapide par début de nom ou de prénom : chaque mot tapé doit être le début
+ * d'un des prénoms ou noms (« jea dup » trouve Jean Dupont, « pi » trouve Jean-Pierre).
+ * Renvoie null si la recherche est vide.
+ */
+function nameMatcher(query) {
+  const words = fold(query).split(/[\s\-'’.,]+/).filter(Boolean);
+  if (!words.length) return null;
+  return (p) => {
+    const parts = fold(`${p.firstName} ${p.middleNames} ${p.lastName}`).split(/[\s\-'’.,]+/).filter(Boolean);
+    return words.every((w) => parts.some((x) => x.startsWith(w)));
+  };
+}
+
 let toastTimer;
 function toast(msg) {
   const t = $('#toast');
@@ -552,13 +566,7 @@ function initTree() {
     cardHtml: treeCardHtml,
     title: cardTitle,
     afterRender: hydratePhotos,
-    onFocus: (id) => {
-      treeRootId = id;
-      treeRootAuto = false;
-      $('#treeRoot').value = id;
-      treeView.show(id);
-      updateTreeInfo();
-    },
+    onFocus: (id) => focusTree(id),
     onOpen: (id) => go(`#/personne/${id}`),
   });
 
@@ -592,19 +600,27 @@ function initTree() {
   });
   $('.tree-zoom').addEventListener('click', (e) => {
     const a = e.target.closest('[data-zoom]')?.dataset.zoom;
+    if (a === 'back' && treeView.previous) focusTree(treeView.previous, { back: true });
     if (a === 'in') treeView.zoom(1.25);
     if (a === 'out') treeView.zoom(0.8);
     if (a === 'fit') treeView.fit();
     if (a === 'center') treeView.center();
   });
-  $('#treeRoot').addEventListener('change', (e) => {
-    treeRootAuto = false;
-    treeView.show((treeRootId = e.target.value));
-    updateTreeInfo();
+  $('#treeRoot').addEventListener('change', (e) => focusTree(e.target.value));
+  // Recherche rapide : les cartes qui ne correspondent pas disparaissent au fil de la frappe.
+  $('#treeSearch').addEventListener('input', applyTreeSearch);
+  $('#treeSearch').addEventListener('focus', updateTreeInfo);
+  $('#treeSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.target.value = ''; applyTreeSearch(); }
+  });
+  $('#treeSuggest').addEventListener('click', (e) => {
+    const id = e.target.closest('[data-suggest]')?.dataset.suggest;
+    if (id) focusTree(id);
   });
   // Toucher l'arbre referme la boîte à outils ; l'aide disparaît après la première utilisation.
   $('#treeViewport').addEventListener('pointerdown', () => {
     if (!$('#toolsPanel').hidden) $('#toolsBtn').click();
+    $('#treeSuggest').hidden = true;
     $('.tree-hint').classList.add('seen');
   });
   renderToolbox();
@@ -627,9 +643,40 @@ function renderToolbox() {
     .join('');
 }
 
+/** Centre l'arbre sur une personne (toucher une carte, liste déroulante, suggestion, retour). */
+function focusTree(id, { back = false } = {}) {
+  treeRootId = id;
+  treeRootAuto = false;
+  $('#treeRoot').value = id;
+  treeView.show(id, { back });
+  updateTreeInfo();
+}
+
+function applyTreeSearch() {
+  if (!treeView) return;
+  treeView.setFilter(nameMatcher($('#treeSearch').value));
+  updateTreeInfo();
+}
+
 function updateTreeInfo() {
   const n = treeView.count;
-  $('#treeInfo').textContent = n > 1 ? `${n} personnes affichées` : '';
+  const match = nameMatcher($('#treeSearch').value);
+  if (match) {
+    const k = treeView.matchCount;
+    $('#treeInfo').textContent = `${k} sur ${n} personne${n > 1 ? 's' : ''} affichée${n > 1 ? 's' : ''}`;
+    // Personnes qui correspondent mais ne sont pas dans la partie affichée : on propose de les centrer.
+    const others = sortPeople(people.filter((p) => match(p) && !treeView.has(p.id)));
+    $('#treeSuggest').innerHTML = others.length
+      ? `<li class="suggest-title">${k ? 'Ailleurs dans l’arbre' : 'Pas dans l’affichage — centrer sur :'}</li>` +
+        others.slice(0, 6).map((p) => `<li><button type="button" data-suggest="${esc(p.id)}">${esc(sortName(p))}<span class="muted"> ${esc(lifespan(p))}</span></button></li>`).join('') +
+        (others.length > 6 ? `<li class="suggest-title">… et ${others.length - 6} autre${others.length > 7 ? 's' : ''} — précisez</li>` : '')
+      : '';
+    $('#treeSuggest').hidden = !others.length;
+  } else {
+    $('#treeInfo').textContent = n > 1 ? `${n} personnes affichées` : '';
+    $('#treeSuggest').hidden = true;
+  }
+  $('#treeBackBtn').disabled = !treeView.previous;
 }
 
 function renderTree() {

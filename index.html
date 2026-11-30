@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2f5d50">
+  <meta name="theme-color" content="#f7f6fb">
   <meta name="description" content="Arbre généalogique familial — fonctionne sur smartphone, hors ligne.">
   <title>Arbre familial</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -56,11 +56,17 @@
       <div class="tree-bar">
         <select id="treeRoot" aria-label="Personne centrale"></select>
         <button id="toolsBtn" class="btn tools-btn" aria-expanded="false" aria-controls="toolsPanel">⚙︎ Affichage</button>
+        <div class="tree-search">
+          <input id="treeSearch" type="search" placeholder="Filtrer : début du nom ou du prénom…" autocomplete="off" aria-label="Filtrer les personnes affichées">
+          <ul id="treeSuggest" class="suggest" hidden></ul>
+        </div>
       </div>
+      <div class="tree-stage">
       <div id="treeViewport" class="tree-viewport"></div>
       <p id="treeEmpty" class="empty tree-empty" hidden>Ajoutez des personnes pour voir l’arbre.</p>
       <p id="treeInfo" class="tree-info"></p>
       <div class="tree-zoom" role="group" aria-label="Zoom">
+        <button data-zoom="back" id="treeBackBtn" aria-label="Revenir à la personne précédente" title="Revenir à la personne précédente" disabled>↶</button>
         <button data-zoom="in" aria-label="Zoomer">+</button>
         <button data-zoom="out" aria-label="Dézoomer">−</button>
         <button data-zoom="fit" aria-label="Tout voir">⤢</button>
@@ -86,6 +92,7 @@
           <span class="tools-title">Informations sur les cartes</span>
           <div id="fieldToggles" class="toggles"></div>
         </div>
+      </div>
       </div>
     </section>
   </main>
