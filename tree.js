@@ -9,6 +9,9 @@
  * - Modes « ancêtres » et « descendants » : le niveau compte les générations.
  * - On déplace au doigt, on zoome à deux doigts (ou molette) ; toucher une
  *   personne la centre (animation), la toucher à nouveau ouvre sa fiche.
+ * - Fil d'Ariane : en mode ancêtres / descendants, les personnes d'où l'on vient
+ *   restent affichées en grisé (jusqu'à deux générations) pour pouvoir y revenir.
+ * - Filtre : les cartes qui ne correspondent pas à la recherche sont masquées.
  * ========================================================================= */
 
 function createTreeView(viewport, opts) {
@@ -18,6 +21,7 @@ function createTreeView(viewport, opts) {
   const ROW_GAP = 84; // entre deux générations (place pour les traits des couples non voisins)
   const MIN_SCALE = 0.25;
   const MAX_SCALE = 2.5;
+  const GHOST_LEVELS = 2; // générations pendant lesquelles on garde en grisé la personne d'où l'on vient
 
   const world = document.createElement('div');
   world.className = 'tree-world';
@@ -28,6 +32,8 @@ function createTreeView(viewport, opts) {
 
   const cards = new Map(); // id -> élément de la carte (réutilisé pour animer les déplacements)
   let focusId = '';
+  let trail = []; // personnes centrées précédemment (la plus récente en premier)
+  let filter = null; // (personne) => booléen ; null = pas de filtre
   let layout = { nodes: new Map(), cardH: 0 };
   // Zoom de départ : un peu plus petit sur téléphone pour voir plusieurs cartes.
   const defaultScale = () => (viewport.clientWidth < 500 ? 0.8 : 1);
@@ -79,6 +85,35 @@ function createTreeView(viewport, opts) {
         for (const x of kids.get(id) || []) add(x, gen + 1, dist + 1);
       }
     }
+
+    // Fil d'Ariane : en mode ancêtres, on remonte depuis une personne et on perd de vue celle
+    // d'où l'on vient (ses descendants ne sont pas affichés). On la garde en grisé, avec le chemin
+    // qui y mène, tant qu'elle est à deux générations ou moins. Idem en mode descendants.
+    if (mode !== 'all' && trail.length) {
+      const down = mode === 'anc';
+      const next = (id) => (down ? kids.get(id) || [] : parents(byId.get(id)));
+      const from = new Map([[focusId, null]]);
+      const level = new Map([[focusId, 0]]);
+      let frontier = [focusId];
+      for (let l = 1; l <= GHOST_LEVELS; l++) {
+        const out = [];
+        for (const id of frontier) {
+          for (const x of next(id)) {
+            if (from.has(x)) continue;
+            from.set(x, id);
+            level.set(x, l);
+            out.push(x);
+          }
+        }
+        frontier = out;
+      }
+      for (const t of trail) {
+        if (!from.has(t) || t === focusId) continue;
+        for (let x = t; x !== focusId; x = from.get(x)) {
+          if (!info.has(x)) info.set(x, { gen: (down ? 1 : -1) * level.get(x), dist: level.get(x), order: order++, ghost: true });
+        }
+      }
+    }
     return { info, parents, spouses };
   }
 
@@ -93,7 +128,7 @@ function createTreeView(viewport, opts) {
     const rows = new Map();
     const nodes = new Map();
     for (const [id, inf] of info) {
-      nodes.set(id, { id, p: byId.get(id), gen: inf.gen, order: inf.order, x: 0 });
+      nodes.set(id, { id, p: byId.get(id), gen: inf.gen, order: inf.order, x: 0, ghost: !!inf.ghost });
       if (!rows.has(inf.gen)) rows.set(inf.gen, []);
     }
     const shown = (id) => nodes.has(id);
@@ -228,7 +263,7 @@ function createTreeView(viewport, opts) {
         const married = n.p.spouseIds.includes(s);
         const separated = married && (n.p.separatedIds?.includes(s) || m.p.separatedIds?.includes(n.id));
         const widowed = married && !separated && (dead(n.p) || dead(m.p));
-        const cls = !married ? 'coparent' : separated ? 'ex' : widowed ? 'widow' : 'spouse';
+        const cls = (!married ? 'coparent' : separated ? 'ex' : widowed ? 'widow' : 'spouse') + (n.ghost || m.ghost ? ' ghost' : '');
         let anchor;
         if (adjacent(a, b)) {
           const y = a.y + cardH / 2;
@@ -278,7 +313,8 @@ function createTreeView(viewport, opts) {
         d += `M${Math.min(...px, ...xs)},${busY}H${Math.max(...px, ...xs)}`;
       }
       for (const x of xs) d += `M${x},${busY}V${childTop}`;
-      links.push({ d, cls: 'child' });
+      const ghost = f.ps.some((p) => p.ghost) || f.kids.every((c) => c.ghost);
+      links.push({ d, cls: ghost ? 'child ghost' : 'child' });
     }
     return { nodes, cardH, links };
   }
@@ -312,16 +348,26 @@ function createTreeView(viewport, opts) {
         cards.set(n.id, el);
         requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('entering')));
       }
-      el.className = `tree-card ${n.p.sex}${n.id === focusId ? ' focus' : ''}${el.classList.contains('entering') ? ' entering' : ''}`;
+      el.className = `tree-card ${n.p.sex}${n.id === focusId ? ' focus' : ''}${n.ghost ? ' ghost' : ''}${el.classList.contains('entering') ? ' entering' : ''}`;
+      el.title = n.ghost ? `${opts.title(n.p)} — d’où vous venez` : opts.title(n.p);
       el.innerHTML = opts.cardHtml(n.p, fields);
-      el.title = opts.title(n.p);
       // Double requestAnimationFrame : la carte apparaît d'abord à l'origine puis glisse à sa place.
       requestAnimationFrame(() => (el.style.transform = `translate(${n.x - CARD_W / 2}px, ${n.y}px)`));
     }
     svg.innerHTML = layout.links
       .map((l) => (l.label ? `<text class="link-label" x="${l.x}" y="${l.y}">${l.label}</text>` : `<path class="${l.cls}" d="${l.d}"/>`))
       .join('');
+    applyFilter();
     opts.afterRender?.(world);
+  }
+
+  /** Masque les cartes qui ne correspondent pas au filtre (sans recalculer l'arbre). */
+  function applyFilter() {
+    world.classList.toggle('filtering', !!filter);
+    for (const [id, el] of cards) {
+      const n = layout.nodes.get(id);
+      el.classList.toggle('filtered-out', !!filter && !!n && !filter(n.p));
+    }
   }
 
   /* --------------------------- Déplacement / zoom --------------------------- */
@@ -434,13 +480,21 @@ function createTreeView(viewport, opts) {
 
   return {
     /** Change la personne centrale (re-calcul + animation vers le centre). */
-    show(id, { recenter = true } = {}) {
+    show(id, { recenter = true, back = false } = {}) {
       const changed = id !== focusId;
+      if (back) trail = trail.filter((x) => x !== id);
+      else if (changed && focusId) trail = [focusId, ...trail.filter((x) => x !== focusId && x !== id)].slice(0, 12);
       focusId = id;
       render();
       if (recenter || changed) centerOnFocus(changed || recenter);
     },
     refresh() { render(); },
+    /** Filtre d'affichage : fonction (personne) => booléen, ou null pour tout montrer. */
+    setFilter(fn) { filter = fn || null; applyFilter(); },
+    /** La personne centrée juste avant (pour le bouton « retour »). */
+    get previous() { return trail.find((id) => opts.people().some((p) => p.id === id)) || ''; },
+    has: (id) => layout.nodes.has(id),
+    get matchCount() { return filter ? [...layout.nodes.values()].filter((n) => filter(n.p)).length : layout.nodes.size; },
     zoom,
     fit,
     center: () => { view.k = defaultScale(); centerOnFocus(true); },

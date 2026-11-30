@@ -28,6 +28,12 @@ Le mode est choisi dans `config.js` : `firebase: null` = local ; une configurati
 - Liste avec recherche (insensible aux accents).
 - **Arbre interactif** : on le déplace au doigt, on zoome à deux doigts (ou avec les boutons + / − / ⤢).
   Toucher une personne la **centre** (animation) ; la toucher à nouveau ouvre sa fiche.
+  - **Filtre rapide** : on tape le début d'un nom ou d'un prénom (« jea dup » → Jean Dupont) ; les cartes qui ne
+    correspondent pas s'effacent au fil de la frappe. Les personnes qui correspondent mais ne sont pas affichées
+    sont proposées sous le champ : les toucher centre l'arbre sur elles.
+  - **Retour** : en mode Ancêtres / Descendants, la personne d'où l'on vient reste affichée **en grisé**
+    (avec le chemin qui y mène) tant qu'elle est à deux générations ou moins ; la toucher la recentre.
+    Le bouton ↶ ramène à la personne précédente.
 - **Boîte à outils** (bouton « Affichage ») :
   - *Entourage*, *Ancêtres* ou *Descendants* ;
   - curseur **Niveaux** : 0 = la personne seule ; 1 = conjoints, parents, frères et sœurs, enfants ;
