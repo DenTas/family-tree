@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   /* Palette claire, pastels doux (lavande, bleu ciel, rose poudré) */
   --bg: #f7f6fb;
   --card: #ffffff;
@@ -22,29 +23,54 @@
   --shadow: 0 1px 2px rgba(64, 60, 110, .05), 0 6px 18px rgba(64, 60, 110, .07);
   --radius: 14px;
 }
+/* Thème sombre : suit le téléphone (« Automatique ») sauf si l'on a choisi « Clair » ou « Sombre » dans le menu. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1a1b24;
-    --card: #23242f;
-    --text: #e9e9f2;
-    --muted: #9c9eb4;
-    --line: #353647;
-    --accent: #a6aef2;
-    --on-accent: #1a1b24;
-    --accent-soft: #2d3047;
-    --accent-ring: #6c74b8;
-    --male: #253149;
-    --female: #332a2e;
-    --unknown: #2b2c38;
-    --male-strong: #7fa6dd;
-    --female-strong: #c9a0a6;
-    --unknown-strong: #6d6f85;
-    --link: #4b4d64;
-    --spouse: #a993dc;
-    --online: #6cc79f;
-    --danger: #f08a90;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1b1c26;
+    --card: #262735;
+    --text: #eeeef6;
+    --muted: #a5a7bf;
+    --line: #3a3c52;
+    --accent: #aab3f7;
+    --on-accent: #1b1c26;
+    --accent-soft: #30345a;
+    --accent-ring: #7880cc;
+    --male: #2f4a78;
+    --female: #5a3b55;
+    --unknown: #3a3b4e;
+    --male-strong: #9cc4fa;
+    --female-strong: #f0b6cc;
+    --unknown-strong: #a3a5bd;
+    --link: #5d6080;
+    --spouse: #c3aef5;
+    --online: #7ddcb3;
+    --danger: #f59aa0;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1c26;
+  --card: #262735;
+  --text: #eeeef6;
+  --muted: #a5a7bf;
+  --line: #3a3c52;
+  --accent: #aab3f7;
+  --on-accent: #1b1c26;
+  --accent-soft: #30345a;
+  --accent-ring: #7880cc;
+  --male: #2f4a78;
+  --female: #5a3b55;
+  --unknown: #3a3b4e;
+  --male-strong: #9cc4fa;
+  --female-strong: #f0b6cc;
+  --unknown-strong: #a3a5bd;
+  --link: #5d6080;
+  --spouse: #c3aef5;
+  --online: #7ddcb3;
+  --danger: #f59aa0;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
 }
 
 * { box-sizing: border-box; }

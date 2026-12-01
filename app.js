@@ -1935,6 +1935,22 @@ $('#membersList').addEventListener('click', (e) => {
   }
 });
 
+// Thème : automatique (suit le téléphone), clair ou sombre ; mémorisé sur cet appareil.
+const THEME_KEY = 'arbre-familial:theme';
+const THEMES = { '': '🌓 Thème : automatique', light: '☀️ Thème : clair', dark: '🌙 Thème : sombre' };
+let theme = loadJson(THEME_KEY, '');
+function applyTheme() {
+  if (theme) document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  $('#themeBtn').textContent = THEMES[theme] || THEMES[''];
+}
+$('#themeBtn').addEventListener('click', () => {
+  theme = { '': 'light', light: 'dark', dark: '' }[theme] ?? '';
+  try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch { /* non mémorisé */ }
+  applyTheme();
+});
+applyTheme();
+
 $('#historyBtn').addEventListener('click', () => { $('#menuDialog').close(); go('#/historique'); });
 $('#membersBtn').addEventListener('click', openMembers);
 $('#signOutBtn').addEventListener('click', () => { $('#menuDialog').close(); cloud.signOut(); });
