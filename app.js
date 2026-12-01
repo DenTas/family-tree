@@ -1985,5 +1985,21 @@ else route();
 
 // Mode hors ligne / installation sur l'écran d'accueil (nécessite HTTPS ou localhost).
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Mise à jour : quand une nouvelle version du site est installée, on recharge la page une fois
+  // pour l'afficher tout de suite (sinon il fallait fermer et rouvrir l'application).
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    // Pas de rechargement au milieu d'une saisie : la nouvelle version s'affichera à la prochaine ouverture.
+    if (document.querySelector('dialog[open]')) return;
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    // Application installée sur le téléphone : on vérifie les mises à jour à chaque retour dessus.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  }).catch(() => {});
 }
