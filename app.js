@@ -1935,17 +1935,17 @@ $('#membersList').addEventListener('click', (e) => {
   }
 });
 
-// Thème : automatique (suit le téléphone), clair ou sombre ; mémorisé sur cet appareil.
+// Thème : clair (par défaut), sombre, ou automatique (suit l'appareil) ; mémorisé sur cet appareil.
 const THEME_KEY = 'arbre-familial:theme';
 const THEMES = { '': '🌓 Thème : automatique', light: '☀️ Thème : clair', dark: '🌙 Thème : sombre' };
-let theme = loadJson(THEME_KEY, '');
+let theme = loadJson(THEME_KEY, 'light');
 function applyTheme() {
   if (theme) document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
-  $('#themeBtn').textContent = THEMES[theme] || THEMES[''];
+  $('#themeBtn').textContent = THEMES[theme] ?? THEMES.light;
 }
 $('#themeBtn').addEventListener('click', () => {
-  theme = { '': 'light', light: 'dark', dark: '' }[theme] ?? '';
+  theme = { light: 'dark', dark: '', '': 'light' }[theme] ?? 'light';
   try { localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch { /* non mémorisé */ }
   applyTheme();
 });

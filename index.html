@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="style.css">
   <script>
-    // Thème choisi dans le menu (automatique / clair / sombre), appliqué avant l'affichage.
-    try { const t = JSON.parse(localStorage.getItem('arbre-familial:theme') || '""'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    // Thème choisi dans le menu (clair par défaut, sombre, ou automatique = comme l'appareil), appliqué avant l'affichage.
+    try { const t = JSON.parse(localStorage.getItem('arbre-familial:theme') || '"light"'); if (t) document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.theme = 'light'; }
   </script>
 </head>
 <body>
